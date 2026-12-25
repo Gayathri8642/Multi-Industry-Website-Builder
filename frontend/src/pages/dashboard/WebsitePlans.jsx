@@ -21,24 +21,52 @@ import "./websitePlans.css";
 export default function WebsitePlans() {
   const navigate = useNavigate();
   const [business, setBusiness] = useState({});
+  const [businessLoading, setBusinessLoading] = useState(true);
+  const [businessLoadError, setBusinessLoadError] = useState(false);
   const [industry, setIndustry] = useState("healthcare");
   const [preview, setPreview] = useState(null);
 
   useEffect(() => {
+    let active = true;
+
     businessAPI
       .getDetails()
       .then((r) => {
         const d =
-          r?.data?.data ||
           r?.data?.business ||
-          r?.data ||
+          r?.data?.data ||
+          (r?.data?.companyName ? r.data : {}) ||
           {};
 
-        setBusiness(d);
-        setIndustry(normalizeIndustry(d.industry));
+        if (active) {
+          setBusiness(d);
+          setIndustry(normalizeIndustry(d.industry));
+        }
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (active && error?.response?.status !== 404) {
+          setBusinessLoadError(true);
+        }
+      })
+      .finally(() => {
+        if (active) setBusinessLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const handleChoosePlan = (plan) => {
+    if (businessLoading) return;
+
+    if (!business.companyName) {
+      navigate("/dashboard/business-details");
+      return;
+    }
+
+    navigate("/dashboard/payment", { state: { plan } });
+  };
 
   return (
     <DashboardLayout>
@@ -71,7 +99,13 @@ export default function WebsitePlans() {
       {!business.companyName && (
         <p className="wplans-hint">
           Save your business details first to preview your own content.
-          Sample content is shown until then.
+          Sample content is shown until then. Choose a plan to add your business details.
+        </p>
+      )}
+
+      {businessLoadError && (
+        <p role="alert" className="wplans-hint">
+          Business details could not be checked. You can still add or update them before choosing a plan.
         </p>
       )}
 
@@ -99,11 +133,14 @@ export default function WebsitePlans() {
             </button>
 
             <button
-              onClick={() =>
-                navigate("/dashboard/payment", { state: { plan } })
-              }
+              disabled={businessLoading}
+              onClick={() => handleChoosePlan(plan)}
             >
-              Choose {plan.name}
+              {businessLoading
+                ? "Loading business..."
+                : business.companyName
+                  ? `Choose ${plan.name}`
+                  : "Add business details"}
             </button>
 
             <ul>
