@@ -1,0 +1,164 @@
+
+.wplans-theme {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  margin: 20px 0;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  border-radius: 14px;
+}
+
+.wplans-theme p,
+.wplans-hint {
+  color: #64748b;
+  font-size: 13px;
+  margin: 5px 0;
+}
+
+.wplans-theme select {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 11px 14px;
+  min-width: 220px;
+}
+
+.wplans-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.wplans-card {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: white;
+}
+
+.wplans-card.premium {
+  border: 2px solid #0d9488;
+}
+
+.wplans-card h2 {
+  font-size: 20px;
+}
+
+.wplans-price {
+  display: block;
+  color: #0f766e;
+  font-size: 30px;
+  margin-top: 12px;
+}
+
+.wplans-once {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.wplans-card button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 9px;
+  padding: 12px;
+  background: #0f766e;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 16px 0;
+}
+
+.wplans-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.wplans-card li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px 0;
+  border-top: 1px solid #f1f5f9;
+  font-size: 12px;
+}
+
+.wplans-card li svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: #0f766e;
+}
+
+.wplans-card li svg.no {
+  color: #cbd5e1;
+}
+
+.wplans-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #0f172acc;
+  padding: 3vh 3vw;
+  display: flex;
+  justify-content: center;
+}
+
+.wplans-preview-body {
+  width: min(1200px, 100%);
+  height: 94vh;
+  overflow: auto;
+  background: white;
+  border-radius: 14px;
+}
+
+.wplans-close {
+  position: fixed;
+  right: 4vw;
+  top: 4vh;
+  z-index: 101;
+  border: 0;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  background: white;
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .wplans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .wplans-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wplans-theme {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .wplans-theme select {
+    width: 100%;
+  }
+
+  .wplans-overlay {
+    padding: 0;
+  }
+
+  .wplans-preview-body {
+    height: 100vh;
+    border-radius: 0;
+  }
+}
