@@ -5,6 +5,77 @@
 .ibt-founder img{width:104px;height:104px;flex:0 0 104px;object-fit:cover;border:4px solid #fff;box-shadow:0 8px 24px #10203018}.ibt-founder small{display:block;font-size:9px;letter-spacing:.12em;color:var(--p);font-weight:800;margin-bottom:7px}.ibt-founder b{font-size:18px}.ibt-stats{gap:clamp(28px,9vw,140px);background:var(--s);border-block:1px solid color-mix(in srgb,var(--p),transparent 88%)}.ibt-stats b{font-variant-numeric:tabular-nums;animation:ibt-count-in .8s ease both}.ibt-stats span{font-size:12px;color:#64748b}.ibt-project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}.ibt-project-grid article{overflow:hidden;border:1px solid #e5eaf0;border-radius:16px;background:#fff;box-shadow:0 12px 30px #1020300a}.ibt-project-grid article>img{width:100%;height:210px;object-fit:cover;display:block}.ibt-project-grid article>div{padding:20px}.ibt-project-grid article small{font-size:9px;letter-spacing:.14em;color:var(--p);font-weight:800}.ibt-project-grid h3{margin:8px 0}.ibt-stars{color:#e4a33c;letter-spacing:2px}.ibt-review{background:var(--s);border:0!important}.ibt-review p{font-size:15px}.ibt-client-logos>div{display:flex;align-items:center;justify-content:space-around;gap:24px;flex-wrap:wrap;padding:25px 0}.ibt-client-logos span{min-width:110px;min-height:48px;display:grid;place-items:center;color:#64748b;font-size:17px;font-weight:800;letter-spacing:-.03em}.ibt-client-logos img{max-width:120px;max-height:42px;object-fit:contain}.ibt-premium .ibt-hero{animation:ibt-hero-enter .8s ease both}.ibt-premium .ibt-cta{box-shadow:0 10px 26px color-mix(in srgb,var(--a),transparent 55%);transition:transform .2s,box-shadow .2s}.ibt-premium .ibt-cta:hover{transform:translateY(-3px);box-shadow:0 14px 32px color-mix(in srgb,var(--a),transparent 35%)}.ibt-premium .ibt-section{animation:ibt-fade-up .7s ease both}.ibt-premium .ibt-grid article,.ibt-premium .ibt-project-grid article{transition:transform .25s,box-shadow .25s}.ibt-premium .ibt-grid article:hover,.ibt-premium .ibt-project-grid article:hover{transform:translateY(-5px);box-shadow:0 18px 38px #10203016}@keyframes ibt-hero-enter{from{opacity:.65;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@keyframes ibt-fade-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}@keyframes ibt-count-in{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){.ibt-project-grid{grid-template-columns:1fr}.ibt-stats{gap:20px;padding:25px 12px}.ibt-stats b{font-size:24px}.ibt-stats span{font-size:10px}.ibt-founder img{width:78px;height:78px;flex-basis:78px}.ibt-client-logos>div{gap:12px}.ibt-project-grid article>img{height:170px}}
 
+@media(max-width:700px){
+  .ibt-nav{
+    height:auto;
+    min-height:62px;
+    gap:10px;
+    padding:10px 16px;
+  }
+  .ibt-nav>div:last-child{
+    display:flex;
+    max-width:55%;
+    justify-content:flex-end;
+    gap:0;
+    overflow-x:auto;
+  }
+  .ibt-nav>div:last-child a{
+    flex:0 0 auto;
+  }
+  .ibt-brand{
+    min-width:0;
+  }
+  .ibt-brand strong{
+    max-width:120px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .ibt-brand img,.ibt-mark{
+    width:36px;
+    height:36px;
+    flex:0 0 36px;
+  }
+  .ibt-hero h1{
+    font-size:clamp(32px,10vw,44px);
+  }
+  .ibt-hero p{
+    font-size:14px;
+  }
+  .ibt-stats{
+    width:100%;
+    flex-wrap:wrap;
+  }
+  .ibt-stats div{
+    min-width:90px;
+  }
+  .ibt-founder{
+    align-items:flex-start;
+  }
+  .ibt-gallery,
+  .ibt-project-grid{
+    width:100%;
+  }
+  .ibt-footer{
+    overflow-wrap:anywhere;
+  }
+}
+
+@media(max-width:380px){
+  .ibt-nav a{
+    margin-left:7px;
+  }
+  .ibt-brand strong{
+    max-width:92px;
+  }
+  .ibt-stats{
+    gap:12px;
+  }
+  .ibt-founder{
+    flex-direction:column;
+  }
+}
+
 /* Footer heading colour */
 .ibt-footer h2 {
   color: #FFD166 !important;

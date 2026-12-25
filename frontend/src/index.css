@@ -46,11 +46,15 @@
 
   html {
     scroll-behavior: smooth;
+    width: 100%;
+    overflow-x: hidden;
   }
 
   body {
     min-width: 320px;
     min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
     margin: 0;
     background: var(--color-background);
     color: var(--color-text);
@@ -191,5 +195,38 @@
 @media (max-width: 768px) {
   body {
     font-size: 13px;
+  }
+
+  #root {
+    min-width: 0;
+    width: 100%;
+  }
+
+  main,
+  section,
+  article,
+  header,
+  footer,
+  form,
+  aside,
+  nav {
+    min-width: 0;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --radius-card: 12px;
+  }
+
+  body {
+    min-width: 320px;
   }
 }

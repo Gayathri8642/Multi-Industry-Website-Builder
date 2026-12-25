@@ -119,8 +119,8 @@ export default function Payment() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-12 text-slate-900">
-      <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
+    <main className="min-h-screen bg-slate-50 px-3 py-6 text-slate-900 sm:px-5 sm:py-12">
+      <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-9">
         <button
           type="button"
           onClick={() => navigate("/dashboard/website-plans")}
