@@ -24,7 +24,8 @@ app.config["UPLOAD_FOLDER"] = os.path.join(os.path.dirname(os.path.abspath(__fil
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 # CORS configuration
-frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")`nCORS(app, supports_credentials=True, origins=[frontend_url])
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+CORS(app, supports_credentials=True, origins=[frontend_url])
 
 # Register API routes
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
