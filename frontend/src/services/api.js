@@ -5,6 +5,12 @@ import axios from "axios";
    API BASE CONFIGURATION
 ============================================ */
 
+
+/* ============================================
+   API BASE CONFIGURATION
+============================================ */
+
+ 
 const configuredAPIURL =
   import.meta.env.VITE_API_URL ||
   "https://multi-industry-website-builder-91k6.onrender.com";
