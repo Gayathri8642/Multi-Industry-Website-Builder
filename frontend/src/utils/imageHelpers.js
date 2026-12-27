@@ -16,8 +16,8 @@ export const resolveImageUrl = (value) => {
   }
 
   const apiBaseUrl =
-    import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-  const apiOrigin = new URL(apiBaseUrl, window.location.origin).origin;
+  import.meta.env.VITE_API_URL ||
+  "https://multi-industry-website-builder-91k6.onrender.com/api";
 
   return new URL(value, apiOrigin).href;
 };
