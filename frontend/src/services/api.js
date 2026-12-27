@@ -17,10 +17,6 @@ const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
   withCredentials: true,
-
-  headers: {
-    Accept: "application/json",
-  },
 });
 
 /* ============================================
@@ -29,18 +25,11 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    // Allow Axios/browser to set the correct
-    // multipart boundary for FormData uploads.
-    if (config.data instanceof FormData) {
-      delete config.headers["Content-Type"];
-    } else if (config.data !== undefined) {
-      config.headers["Content-Type"] = "application/json";
-    }
-
     return config;
   },
-
-  (error) => Promise.reject(error)
+  (error) => {
+    return Promise.reject(error);
+  }
 );
 
 /* ============================================
@@ -54,12 +43,26 @@ api.interceptors.response.use(
     if (error.response) {
       const status = error.response.status;
 
-      if (status === 401) {
+      if (
+        status === 401 &&
+        error.config?.url !== "/auth/me"
+      ) {
         console.warn("Authentication required.");
-      } else if (status === 403) {
+      }
+
+      if (status === 403) {
         console.warn("Access denied.");
-      } else if (status >= 500) {
-        console.error("Server error occurred.");
+      }
+
+      if (status === 404) {
+        console.warn("Requested API endpoint not found.");
+      }
+
+      if (status >= 500) {
+        console.error(
+          "Server error occurred:",
+          error.response.data
+        );
       }
     } else if (error.request) {
       console.error(
@@ -67,7 +70,8 @@ api.interceptors.response.use(
       );
     } else {
       console.error(
-        "API request configuration error."
+        "API request configuration error:",
+        error.message
       );
     }
 
@@ -80,13 +84,37 @@ api.interceptors.response.use(
 ============================================ */
 
 export const authAPI = {
-  register: (data) => api.post("/auth/register", data),
+  // Register user
+  register: (data) =>
+    api.post("/auth/register", data),
 
-  login: (data) => api.post("/auth/login", data),
+  // Request registration OTP
+  requestRegistrationOTP: (data) =>
+    api.post("/auth/register/request-otp", data),
 
-  logout: () => api.post("/auth/logout"),
+  // Verify registration OTP
+  verifyRegistrationOTP: (data) =>
+    api.post("/auth/register/verify-otp", data),
 
-  getCurrentUser: () => api.get("/auth/me"),
+  // Resend registration OTP
+  resendRegistrationOTP: (data) =>
+    api.post("/auth/register/resend-otp", data),
+
+  // Login
+  login: (data) =>
+    api.post("/auth/login", data),
+
+  // Logout
+  logout: () =>
+    api.post("/auth/logout"),
+
+  // Get current logged-in user
+  getCurrentUser: () =>
+    api.get("/auth/me"),
+
+  // Change account password
+  changePassword: (data) =>
+    api.post("/auth/change-password", data),
 };
 
 /* ============================================
@@ -94,11 +122,73 @@ export const authAPI = {
 ============================================ */
 
 export const businessAPI = {
-  getDetails: () => api.get("/business"),
+  getDetails: () =>
+    api.get("/business"),
 
-  createDetails: (data) => api.post("/business", data),
+  createDetails: (data) =>
+    api.post("/business", data),
 
-  updateDetails: (data) => api.put("/business", data),
+  updateDetails: (data) =>
+    api.put("/business", data),
+};
+
+/* ============================================
+   PUBLIC WEBSITE API
+============================================ */
+
+export const publicAPI = {
+  getWebsite: (slug) =>
+    api.get(`/public/${slug}`),
+};
+
+/* ============================================
+   RAZORPAY PAYMENT API
+============================================ */
+
+export const razorpayAPI = {
+  getStatus: () =>
+    api.get("/razorpay/status"),
+
+  createOrder: (data) =>
+    api.post("/razorpay/create-order", data),
+
+  verifyPayment: (data) =>
+    api.post("/razorpay/verify", data),
+
+  downloadReceipt: (checkoutId) =>
+    api.get(`/razorpay/receipt/${checkoutId}`, {
+      responseType: "blob",
+    }),
+};
+
+/* ============================================
+   NOTIFICATIONS API
+============================================ */
+
+export const notificationsAPI = {
+  // Get all notifications for logged-in user
+  getAll: () =>
+    api.get("/notifications"),
+
+  // Get unread notification count for Navbar badge
+  getUnreadCount: () =>
+    api.get("/notifications/unread-count"),
+
+  // Mark one notification as read
+  markAsRead: (notificationId) =>
+    api.patch(`/notifications/${notificationId}/read`),
+
+  // Mark all notifications as read
+  markAllAsRead: () =>
+    api.patch("/notifications/read-all"),
+
+  // Delete one notification
+  deleteOne: (notificationId) =>
+    api.delete(`/notifications/${notificationId}`),
+
+  // Delete all notifications
+  deleteAll: () =>
+    api.delete("/notifications"),
 };
 
 /* ============================================

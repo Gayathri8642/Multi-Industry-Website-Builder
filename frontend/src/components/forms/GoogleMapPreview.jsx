@@ -5,51 +5,12 @@ import {
   Map,
   AlertCircle,
 } from "lucide-react";
-
-function getEmbedUrl(value) {
-  if (!value || !value.trim()) return "";
-
-  const input = value.trim();
-
-  try {
-    const url = new URL(input);
-
-    // Accept Google's Maps Embed URLs.
-    if (
-      url.hostname === "www.google.com" &&
-      url.pathname === "/maps/embed"
-    ) {
-      return url.toString();
-    }
-
-    // Convert a standard Google Maps search URL.
-    if (
-      url.hostname === "www.google.com" &&
-      url.pathname.startsWith("/maps")
-    ) {
-      return `https://www.google.com/maps?q=${encodeURIComponent(input)}&output=embed`;
-    }
-
-    // Accept Google Maps short/share links as external links.
-    // They cannot reliably be embedded without resolving redirects.
-    if (
-      url.hostname === "maps.app.goo.gl" ||
-      url.hostname === "goo.gl"
-    ) {
-      return "";
-    }
-
-    return "";
-  } catch {
-    // Treat plain text as a business address.
-    return `https://www.google.com/maps?q=${encodeURIComponent(input)}&output=embed`;
-  }
-}
+import { getGoogleMapsEmbedUrl } from "../../utils/googleMaps";
 
 function GoogleMapPreview({ value = "" }) {
   const [hasError, setHasError] = useState(false);
 
-  const embedUrl = getEmbedUrl(value);
+  const embedUrl = getGoogleMapsEmbedUrl(value);
 
   const isShortLink =
     value &&

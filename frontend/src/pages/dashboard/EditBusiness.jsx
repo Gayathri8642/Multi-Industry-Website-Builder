@@ -82,6 +82,11 @@ function EditBusiness() {
         companyLogo: undefined,
         founderPhoto: undefined,
         galleryImages: undefined,
+        projects: (formData.projects || []).map((project) => ({
+          ...project,
+          imageUrl:
+            typeof project.imageUrl === "string" ? project.imageUrl : null,
+        })),
         totalProjects: Number(formData.totalProjects),
         totalClients: Number(formData.totalClients),
       };
@@ -102,6 +107,12 @@ function EditBusiness() {
       formData.galleryImages.forEach((image) => {
         if (image instanceof File) {
           payload.append("galleryImages", image);
+        }
+      });
+
+      formData.projects.forEach((project, index) => {
+        if (project.imageUrl instanceof File) {
+          payload.append(`projectImage_${index}`, project.imageUrl);
         }
       });
 

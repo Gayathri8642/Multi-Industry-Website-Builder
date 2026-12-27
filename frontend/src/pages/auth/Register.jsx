@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -12,7 +13,7 @@ import AuthLayout from "../../components/layout/AuthLayout";
 import Input from "../../components/common/Input";
 import PasswordInput from "../../components/common/PasswordInput";
 import Button from "../../components/common/Button";
-import useAuth from "../../hooks/useAuth";
+import { authAPI } from "../../services/api";
 
 import {
   validateName,
@@ -24,7 +25,6 @@ import { ROUTES } from "../../utils/constants";
 
 function Register() {
   const navigate = useNavigate();
-  const { register } = useAuth();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -91,7 +91,7 @@ function Register() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Submit registration form.
+  // Request OTP during registration.
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -105,24 +105,26 @@ function Register() {
     setIsSubmitting(true);
 
     try {
-      await register({
+      const registrationData = {
         name: formData.name.trim(),
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
-      });
+      };
 
-      toast.success(
-        "Account created successfully! Please log in."
-      );
+      await authAPI.requestRegistrationOTP(registrationData);
 
-      navigate(ROUTES.LOGIN, {
-        replace: true,
+      toast.success("OTP sent successfully. Check your email.");
+
+      navigate("/verify-otp", {
+        state: {
+          email: registrationData.email,
+        },
       });
     } catch (error) {
       const message =
         error?.response?.data?.message ||
         error?.message ||
-        "Registration failed. Please try again.";
+        "Unable to send OTP. Please try again.";
 
       toast.error(message);
     } finally {
@@ -142,7 +144,7 @@ function Register() {
         </div>
 
         <h2 className="text-2xl font-bold text-[#14243A]">
-          Create an account
+          Create your account
         </h2>
 
         <p className="mt-2 text-sm text-slate-500">
@@ -227,7 +229,7 @@ function Register() {
           disabled={isSubmitting}
           className="!mt-6"
         >
-          Create Account
+          Send Verification OTP
           <ArrowRight size={18} />
         </Button>
       </form>

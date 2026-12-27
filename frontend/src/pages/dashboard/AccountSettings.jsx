@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -14,6 +15,7 @@ import PageHeader from "../../components/layout/PageHeader";
 import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
 import useAuth from "../../hooks/useAuth";
+import { authAPI } from "../../services/api";
 
 function AccountSettings() {
   const { user } = useAuth();
@@ -26,6 +28,8 @@ function AccountSettings() {
 
   const [showConfirmPassword, setShowConfirmPassword] =
     useState(false);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
@@ -42,8 +46,14 @@ function AccountSettings() {
     }));
   };
 
-  const handlePasswordSubmit = (event) => {
+  // ============================================
+  // CHANGE PASSWORD
+  // ============================================
+
+  const handlePasswordSubmit = async (event) => {
     event.preventDefault();
+
+    if (isSubmitting) return;
 
     if (
       !passwordData.currentPassword ||
@@ -79,11 +89,44 @@ function AccountSettings() {
       return;
     }
 
-    toast(
-      "Password change requires backend API integration.",
-      { icon: "ℹ️" }
-    );
+    try {
+      setIsSubmitting(true);
+
+      const response = await authAPI.changePassword({
+        currentPassword: passwordData.currentPassword,
+        newPassword: passwordData.newPassword,
+      });
+
+      toast.success(
+        response.data.message || "Password changed successfully!"
+      );
+
+      // Clear form after successful password change
+      setPasswordData({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        "Unable to change password. Please try again.";
+
+      toast.error(message);
+
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  // ============================================
+  // RESET PASSWORD FORM
+  // ============================================
 
   const handleReset = () => {
     setPasswordData({
@@ -92,6 +135,10 @@ function AccountSettings() {
       confirmPassword: "",
     });
   };
+
+  // ============================================
+  // ACCOUNT STATUS
+  // ============================================
 
   const accountStatus = user?.status || "Not verified";
 
@@ -139,6 +186,8 @@ function AccountSettings() {
             className="space-y-5 p-6"
           >
 
+            {/* Current Password */}
+
             <div className="relative">
               <Input
                 label="Current Password"
@@ -169,6 +218,8 @@ function AccountSettings() {
               </button>
             </div>
 
+            {/* New Password */}
+
             <div className="relative">
               <Input
                 label="New Password"
@@ -198,6 +249,8 @@ function AccountSettings() {
                 )}
               </button>
             </div>
+
+            {/* Confirm New Password */}
 
             <div className="relative">
               <Input
@@ -233,7 +286,10 @@ function AccountSettings() {
               Use at least 8 characters for your new password.
             </p>
 
+            {/* Action Buttons */}
+
             <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
+
               <Button
                 type="button"
                 variant="outline"
@@ -242,10 +298,16 @@ function AccountSettings() {
                 Clear
               </Button>
 
-              <Button type="submit">
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+              >
                 <Save size={17} />
-                Update Password
+                {isSubmitting
+                  ? "Updating..."
+                  : "Update Password"}
               </Button>
+
             </div>
 
           </form>

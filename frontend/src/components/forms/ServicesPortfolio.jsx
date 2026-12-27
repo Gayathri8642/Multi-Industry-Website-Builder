@@ -52,6 +52,7 @@ function ServicesPortfolio({ formData, onChange, errors = {} }) {
         id: crypto.randomUUID(),
         title: "",
         description: "",
+        imageUrl: "",
       },
     ]);
   };
@@ -333,6 +334,15 @@ function ServicesPortfolio({ formData, onChange, errors = {} }) {
                 </div>
 
                 <div className="space-y-4">
+                  <ImageUpload
+                    label={`Project ${index + 1} Image`}
+                    value={project.imageUrl || ""}
+                    onChange={(file) =>
+                      updateProject(project.id, "imageUrl", file)
+                    }
+                    helperText="Upload an image for this project. PNG, JPG or WebP, maximum 5 MB."
+                  />
+
                   <div>
                     <label className="mb-2 block text-sm font-medium text-slate-700">
                       Project Title

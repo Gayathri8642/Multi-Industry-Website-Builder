@@ -1,5 +1,7 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+
 import {
   Bell,
   CheckCheck,
@@ -11,145 +13,253 @@ import {
   Info,
   CheckCircle2,
   Inbox,
+  LoaderCircle,
+  RefreshCw,
 } from "lucide-react";
 
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import PageHeader from "../../components/layout/PageHeader";
 import Button from "../../components/common/Button";
 
-// Temporary notification data for frontend testing.
-const initialNotifications = [
-  {
-    id: 1,
-    title: "Welcome to BuildSpace!",
-    message:
-      "Your account has been created successfully. Welcome to our website builder platform.",
-    category: "Account",
-    icon: UserCheck,
-    date: "Today",
-    time: "10:30 AM",
-    isRead: false,
-  },
-  {
-    id: 2,
-    title: "Complete your business profile",
-    message:
-      "Add your company information, logo and services to continue building your website.",
-    category: "Business",
-    icon: Building2,
-    date: "Today",
-    time: "09:45 AM",
-    isRead: false,
-  },
-  {
-    id: 3,
-    title: "Website information updated",
-    message:
-      "Your business information has been successfully updated.",
-    category: "Website",
-    icon: Globe,
-    date: "Yesterday",
-    time: "04:20 PM",
-    isRead: true,
-  },
-  {
-    id: 4,
-    title: "Account security reminder",
-    message:
-      "Keep your account secure by using a strong and unique password.",
-    category: "Account",
-    icon: Info,
-    date: "Yesterday",
-    time: "11:15 AM",
-    isRead: true,
-  },
-  {
-    id: 5,
-    title: "Payment information",
-    message:
-      "Your selected website plan and payment information will appear here.",
-    category: "Payment",
-    icon: CreditCard,
-    date: "20 Dec 2026",
-    time: "02:00 PM",
-    isRead: true,
-  },
-];
+import { notificationsAPI } from "../../services/api";
+
+/* ============================================
+   NOTIFICATION CATEGORY ICONS
+============================================ */
+
+const getNotificationIcon = (category) => {
+  const icons = {
+    Account: UserCheck,
+    Business: Building2,
+    Website: Globe,
+    Payment: CreditCard,
+    General: Info,
+  };
+
+  return icons[category] || Bell;
+};
+
+/* ============================================
+   FORMAT DATE
+============================================ */
+
+const formatDate = (dateValue) => {
+  if (!dateValue) return "";
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+};
+
+/* ============================================
+   NOTIFICATIONS COMPONENT
+============================================ */
 
 function Notifications() {
-  const [notifications, setNotifications] = useState(
-    initialNotifications
-  );
-
+  const [notifications, setNotifications] = useState([]);
   const [activeFilter, setActiveFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  /* ============================================
+     FETCH NOTIFICATIONS
+     No synchronous loading state update here.
+  ============================================ */
+
+  useEffect(() => {
+    let ignore = false;
+
+    const loadNotifications = async () => {
+      try {
+        setError(false);
+
+        const response = await notificationsAPI.getAll();
+
+        if (!ignore) {
+          setNotifications(
+            response.data.notifications || []
+          );
+        }
+      } catch (err) {
+        console.error("Fetch notifications error:", err);
+
+        if (!ignore) {
+          setError(true);
+
+          toast.error(
+            err.response?.data?.message ||
+              "Unable to fetch notifications."
+          );
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadNotifications();
+
+    return () => {
+      ignore = true;
+    };
+  }, [refreshKey]);
+
+  /* ============================================
+     REFRESH NOTIFICATIONS
+  ============================================ */
+
+  const handleRefresh = () => {
+    setLoading(true);
+    setRefreshKey((previous) => previous + 1);
+  };
+
+  /* ============================================
+     NOTIFICATION COUNTS
+  ============================================ */
 
   const unreadCount = notifications.filter(
-    (notification) => !notification.isRead
+    (notification) => !notification.is_read
   ).length;
+
+  const readCount = notifications.length - unreadCount;
+
+  /* ============================================
+     FILTER NOTIFICATIONS
+  ============================================ */
 
   const filteredNotifications = notifications.filter(
     (notification) => {
       if (activeFilter === "Unread") {
-        return !notification.isRead;
+        return !notification.is_read;
       }
 
       if (activeFilter === "Read") {
-        return notification.isRead;
+        return notification.is_read;
       }
 
       return true;
     }
   );
 
-  // Mark one notification as read.
-  const handleMarkAsRead = (id) => {
-    setNotifications((previous) =>
-      previous.map((notification) =>
-        notification.id === id
-          ? { ...notification, isRead: true }
-          : notification
-      )
-    );
+  /* ============================================
+     MARK ONE AS READ
+  ============================================ */
+
+  const handleMarkAsRead = async (id) => {
+    try {
+      await notificationsAPI.markAsRead(id);
+
+      setNotifications((previous) =>
+        previous.map((notification) =>
+          notification.id === id
+            ? { ...notification, is_read: true }
+            : notification
+        )
+      );
+
+      toast.success("Notification marked as read.");
+    } catch (err) {
+      console.error("Mark as read error:", err);
+
+      toast.error(
+        err.response?.data?.message ||
+          "Unable to update notification."
+      );
+    }
   };
 
-  // Mark all notifications as read.
-  const handleMarkAllAsRead = () => {
+  /* ============================================
+     MARK ALL AS READ
+  ============================================ */
+
+  const handleMarkAllAsRead = async () => {
     if (unreadCount === 0) {
       toast("All notifications are already read.");
       return;
     }
 
-    setNotifications((previous) =>
-      previous.map((notification) => ({
-        ...notification,
-        isRead: true,
-      }))
-    );
+    try {
+      await notificationsAPI.markAllAsRead();
 
-    toast.success("All notifications marked as read.");
+      setNotifications((previous) =>
+        previous.map((notification) => ({
+          ...notification,
+          is_read: true,
+        }))
+      );
+
+      toast.success("All notifications marked as read.");
+    } catch (err) {
+      console.error("Mark all as read error:", err);
+
+      toast.error(
+        err.response?.data?.message ||
+          "Unable to update notifications."
+      );
+    }
   };
 
-  // Delete one notification.
-  const handleDelete = (id) => {
-    setNotifications((previous) =>
-      previous.filter(
-        (notification) => notification.id !== id
-      )
-    );
+  /* ============================================
+     DELETE ONE NOTIFICATION
+  ============================================ */
 
-    toast.success("Notification deleted.");
+  const handleDelete = async (id) => {
+    try {
+      await notificationsAPI.deleteOne(id);
+
+      setNotifications((previous) =>
+        previous.filter(
+          (notification) => notification.id !== id
+        )
+      );
+
+      toast.success("Notification deleted.");
+    } catch (err) {
+      console.error("Delete notification error:", err);
+
+      toast.error(
+        err.response?.data?.message ||
+          "Unable to delete notification."
+      );
+    }
   };
 
-  // Clear all notifications.
-  const handleClearAll = () => {
+  /* ============================================
+     DELETE ALL NOTIFICATIONS
+  ============================================ */
+
+  const handleClearAll = async () => {
     if (notifications.length === 0) {
       toast("There are no notifications to clear.");
       return;
     }
 
-    setNotifications([]);
-    toast.success("All notifications cleared.");
+    try {
+      await notificationsAPI.deleteAll();
+
+      setNotifications([]);
+
+      toast.success("All notifications cleared.");
+    } catch (err) {
+      console.error("Clear all error:", err);
+
+      toast.error(
+        err.response?.data?.message ||
+          "Unable to clear notifications."
+      );
+    }
   };
+
+  /* ============================================
+     UI
+  ============================================ */
 
   return (
     <DashboardLayout>
@@ -161,9 +271,11 @@ function Notifications() {
 
       <div className="mx-auto max-w-5xl space-y-6">
 
-        {/* Notification Summary */}
+        {/* NOTIFICATION SUMMARY */}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+          {/* TOTAL */}
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
@@ -179,6 +291,8 @@ function Notifications() {
             </h3>
           </div>
 
+          {/* UNREAD */}
+
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-slate-500">
@@ -193,6 +307,8 @@ function Notifications() {
             </h3>
           </div>
 
+          {/* READ */}
+
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-slate-500">
@@ -203,17 +319,17 @@ function Notifications() {
             </div>
 
             <h3 className="mt-3 text-3xl font-bold text-[#14243A]">
-              {notifications.length - unreadCount}
+              {readCount}
             </h3>
           </div>
 
         </div>
 
-        {/* Notification List */}
+        {/* NOTIFICATION LIST */}
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-          {/* Header */}
+          {/* HEADER */}
 
           <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
 
@@ -234,6 +350,7 @@ function Notifications() {
                 variant="outline"
                 size="sm"
                 onClick={handleMarkAllAsRead}
+                disabled={unreadCount === 0 || loading}
               >
                 <CheckCheck size={16} />
                 Mark all as read
@@ -245,6 +362,7 @@ function Notifications() {
                 color="danger"
                 size="sm"
                 onClick={handleClearAll}
+                disabled={notifications.length === 0 || loading}
               >
                 <Trash2 size={16} />
                 Clear all
@@ -253,7 +371,7 @@ function Notifications() {
             </div>
           </div>
 
-          {/* Filters */}
+          {/* FILTERS */}
 
           <div className="flex flex-wrap gap-2 border-b border-slate-100 px-5 py-4 sm:px-6">
 
@@ -272,50 +390,91 @@ function Notifications() {
               </button>
             ))}
 
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="ml-auto flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={15}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+
           </div>
 
-          {/* Notification Items */}
+          {/* NOTIFICATION ITEMS */}
 
           <div className="divide-y divide-slate-100">
 
-            {filteredNotifications.length > 0 ? (
+            {loading ? (
+              <div className="flex items-center justify-center gap-3 py-16 text-slate-500">
+                <LoaderCircle
+                  className="animate-spin"
+                  size={22}
+                />
+                Loading notifications...
+              </div>
+            ) : error ? (
+              <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                <Inbox size={32} className="text-red-400" />
+
+                <h3 className="mt-4 text-lg font-bold text-[#14243A]">
+                  Unable to load notifications
+                </h3>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  Please check your connection and try again.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  className="mt-5 rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+                >
+                  Try Again
+                </button>
+              </div>
+            ) : filteredNotifications.length > 0 ? (
               filteredNotifications.map((notification) => {
-                const Icon = notification.icon;
+                const Icon = getNotificationIcon(
+                  notification.category
+                );
 
                 return (
                   <div
                     key={notification.id}
                     className={`flex flex-col gap-4 p-5 transition hover:bg-slate-50 sm:flex-row sm:items-start sm:px-6 ${
-                      !notification.isRead
+                      !notification.is_read
                         ? "bg-teal-50/30"
                         : "bg-white"
                     }`}
                   >
 
-                    {/* Icon */}
+                    {/* ICON */}
 
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
                       <Icon size={21} />
                     </div>
 
-                    {/* Content */}
+                    {/* CONTENT */}
 
                     <div className="min-w-0 flex-1">
 
                       <div className="flex flex-wrap items-center gap-2">
-
                         <h4 className="text-sm font-bold text-[#14243A]">
                           {notification.title}
                         </h4>
 
-                        {!notification.isRead && (
+                        {!notification.is_read && (
                           <span className="h-2 w-2 rounded-full bg-teal-600" />
                         )}
 
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-                          {notification.category}
+                          {notification.category || "General"}
                         </span>
-
                       </div>
 
                       <p className="mt-2 text-sm leading-6 text-slate-600">
@@ -323,16 +482,16 @@ function Notifications() {
                       </p>
 
                       <p className="mt-2 text-xs text-slate-400">
-                        {notification.date} at {notification.time}
+                        {formatDate(notification.created_at)}
                       </p>
 
                     </div>
 
-                    {/* Actions */}
+                    {/* ACTIONS */}
 
                     <div className="flex shrink-0 items-center gap-2">
 
-                      {!notification.isRead && (
+                      {!notification.is_read && (
                         <button
                           type="button"
                           onClick={() =>
@@ -388,7 +547,6 @@ function Notifications() {
           </div>
 
         </section>
-
       </div>
     </DashboardLayout>
   );

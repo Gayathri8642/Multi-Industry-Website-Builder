@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Menu,
   Bell,
@@ -12,12 +11,58 @@ import { useNavigate } from "react-router-dom";
 
 import useAuth from "../../hooks/useAuth";
 import { ROUTES } from "../../utils/constants";
+import { notificationsAPI } from "../../services/api";
 
 function Navbar({ onMenuClick }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // ============================================
+  // FETCH UNREAD NOTIFICATION COUNT
+  // ============================================
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchUnreadCount = async () => {
+      try {
+        const response =
+          await notificationsAPI.getUnreadCount();
+
+        if (isMounted) {
+          setUnreadCount(
+            Number(response.data.unread_count) || 0
+          );
+        }
+      } catch (error) {
+        console.error(
+          "Unable to fetch unread notification count:",
+          error
+        );
+      }
+    };
+
+    // Fetch count when Navbar loads
+    fetchUnreadCount();
+
+    // Automatically refresh every 15 seconds
+    const intervalId = setInterval(() => {
+      fetchUnreadCount();
+    }, 15000);
+
+    // Cleanup when Navbar unmounts
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, []);
+
+  // ============================================
+  // GET USER INITIALS
+  // ============================================
 
   const getInitials = (name) => {
     if (!name) return "U";
@@ -30,10 +75,18 @@ function Navbar({ onMenuClick }) {
       .join("");
   };
 
+  // ============================================
+  // NAVIGATION
+  // ============================================
+
   const handleNavigation = (path) => {
     setIsProfileOpen(false);
     navigate(path);
   };
+
+  // ============================================
+  // LOGOUT
+  // ============================================
 
   const handleLogout = async () => {
     try {
@@ -44,8 +97,12 @@ function Navbar({ onMenuClick }) {
     }
   };
 
+  // ============================================
+  // RENDER NAVBAR
+  // ============================================
+
   return (
-    <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-3 sm:h-20 sm:px-6 lg:px-8">
 
       {/* Left section */}
       <div className="flex min-w-0 items-center gap-4">
@@ -72,17 +129,28 @@ function Navbar({ onMenuClick }) {
       {/* Right section */}
       <div className="flex items-center gap-3 sm:gap-5">
 
-        {/* Notifications */}
+        {/* Notifications with unread badge */}
         <button
           type="button"
-          aria-label="Notifications"
+          aria-label={
+            unreadCount > 0
+              ? `Notifications, ${unreadCount} unread`
+              : "Notifications"
+          }
           title="Notifications"
-          onClick={() => handleNavigation("/dashboard/notifications")}
+          onClick={() =>
+            handleNavigation("/dashboard/notifications")
+          }
           className="relative rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-[#14243A]"
         >
           <Bell size={20} />
 
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-teal-500" />
+          {/* Unread count badge */}
+          {unreadCount > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
         </button>
 
         {/* Profile dropdown */}
@@ -90,7 +158,9 @@ function Navbar({ onMenuClick }) {
 
           <button
             type="button"
-            onClick={() => setIsProfileOpen((previous) => !previous)}
+            onClick={() =>
+              setIsProfileOpen((previous) => !previous)
+            }
             aria-expanded={isProfileOpen}
             aria-label="Open profile menu"
             className="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-slate-100 sm:gap-3"

@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 
 import DashboardLayout from "../../components/layout/DashboardLayout";
@@ -9,6 +9,25 @@ import { businessAPI } from "../../services/api";
 
 function BusinessDetails() {
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    const loadBusinessDetails = async () => {
+      try {
+        const response = await businessAPI.getDetails();
+
+        if (response.data?.business) {
+          setIsEditing(true);
+        }
+      } catch (error) {
+        if (error.response?.status !== 404) {
+          console.error("Unable to load business details:", error);
+        }
+      }
+    };
+
+    loadBusinessDetails();
+  }, []);
 
   const handleSave = async (formData) => {
     setIsSaving(true);
@@ -21,6 +40,11 @@ function BusinessDetails() {
         companyLogo: undefined,
         founderPhoto: undefined,
         galleryImages: undefined,
+        projects: (formData.projects || []).map((project) => ({
+          ...project,
+          imageUrl:
+            typeof project.imageUrl === "string" ? project.imageUrl : null,
+        })),
       };
 
       payload.append(
@@ -36,19 +60,31 @@ function BusinessDetails() {
         payload.append("founderPhoto", formData.founderPhoto);
       }
 
-      formData.galleryImages.forEach((image) => {
+      (formData.galleryImages || []).forEach((image) => {
         if (image instanceof File) {
           payload.append("galleryImages", image);
         }
       });
 
-      await businessAPI.createDetails(payload);
+      (formData.projects || []).forEach((project, index) => {
+        if (project.imageUrl instanceof File) {
+          payload.append(`projectImage_${index}`, project.imageUrl);
+        }
+      });
 
-      toast.success("Business details saved successfully!");
+      if (isEditing) {
+        await businessAPI.updateDetails(payload);
+        toast.success("Business details updated successfully!");
+      } else {
+        await businessAPI.createDetails(payload);
+        setIsEditing(true);
+        toast.success("Business details saved successfully!");
+      }
+
     } catch (error) {
       toast.error(
         error?.response?.data?.message ||
-          "Unable to save business details. Please try again."
+        "Unable to save business details. Please try again."
       );
     } finally {
       setIsSaving(false);
@@ -65,7 +101,11 @@ function BusinessDetails() {
 
       <BusinessForm
         onSubmit={handleSave}
-        submitLabel="Save Business Details"
+        submitLabel={
+          isEditing
+            ? "Update Business Details"
+            : "Save Business Details"
+        }
         isSubmitting={isSaving}
       />
     </DashboardLayout>

@@ -12,6 +12,16 @@ import { authAPI } from "../services/api";
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext(null);
 
+const PREVIEW_MODE =
+  import.meta.env.DEV &&
+  import.meta.env.VITE_ENABLE_PREVIEW_MODE === "true";
+
+const previewUser = {
+  id: "preview-user",
+  name: "Demo Client",
+  email: "demo@example.com",
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -42,13 +52,23 @@ export const AuthProvider = ({ children }) => {
 
       return true;
     } catch (err) {
+      if (PREVIEW_MODE) {
+        setUser(previewUser);
+        setIsAuthenticated(true);
+        setError(null);
+
+        return true;
+      }
+
       setUser(null);
       setIsAuthenticated(false);
 
       setError(
-        err?.response?.data?.message ||
-        err?.message ||
-        "Unable to verify authentication."
+        err?.response?.status === 401
+          ? null
+          : err?.response?.data?.message ||
+            err?.message ||
+            "Unable to verify authentication."
       );
 
       return false;
@@ -152,6 +172,13 @@ export const AuthProvider = ({ children }) => {
 
   // Logout client
   const logout = async () => {
+    if (PREVIEW_MODE) {
+      setUser(null);
+      setIsAuthenticated(false);
+      setError(null);
+      return;
+    }
+
     try {
       await authAPI.logout();
     } catch (err) {
@@ -166,7 +193,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Context values
   const contextValue = {
     user,
     isAuthenticated,

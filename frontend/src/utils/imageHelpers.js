@@ -6,6 +6,23 @@ import {
 
 import { validateImage } from "./validators";
 
+export const resolveImageUrl = (value) => {
+  if (typeof value !== "string" || !value) {
+    return "";
+  }
+
+  if (/^(https?:|data:|blob:)/i.test(value)) {
+    return value;
+  }
+
+  const apiBaseUrl =
+    import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+  const apiOrigin = new URL(apiBaseUrl, window.location.origin).origin;
+
+  return new URL(value, apiOrigin).href;
+};
+
+
 /* ============================================
    CHECK IMAGE FILE
 ============================================ */

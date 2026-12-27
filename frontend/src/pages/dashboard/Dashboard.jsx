@@ -1,11 +1,11 @@
 
+import { useEffect, useState } from "react";
 import {
   Building2,
   Users,
   BriefcaseBusiness,
   Globe,
   ArrowRight,
-  Plus,
   FileEdit,
   Image,
   CheckCircle2,
@@ -22,38 +22,67 @@ import PageHeader from "../../components/layout/PageHeader";
 import Button from "../../components/common/Button";
 import useAuth from "../../hooks/useAuth";
 import { ROUTES } from "../../utils/constants";
+import { razorpayAPI } from "../../services/api";
 
 function Dashboard() {
   const { user } = useAuth();
+  const [overview, setOverview] = useState(null);
+  const [overviewError, setOverviewError] = useState(false);
 
-  // Temporary dashboard values.
-  // These values will be retrieved from the backend API later.
+  useEffect(() => {
+    let active = true;
+
+    razorpayAPI
+      .getStatus()
+      .then(({ data }) => {
+        if (active) setOverview(data);
+      })
+      .catch(() => {
+        if (active) setOverviewError(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const business = overview?.business;
+  const payment = overview?.payment;
+  const website = overview?.website;
+  const isPublished = Boolean(website?.is_published);
+
   const businessStats = [
     {
       title: "Projects Completed",
-      value: "0",
+      value: String(business?.total_projects || 0),
       description: "Total completed projects",
       icon: BriefcaseBusiness,
       iconStyle: "bg-blue-50 text-blue-600",
     },
     {
       title: "Clients Served",
-      value: "0",
+      value: String(business?.total_clients || 0),
       description: "Total happy clients",
       icon: Users,
       iconStyle: "bg-purple-50 text-purple-600",
     },
     {
       title: "Business Profile",
-      value: "0%",
-      description: "Profile completion",
+      value: business ? "Saved" : "0%",
+      description: business ? "Business profile is ready" : "Profile not created",
       icon: Building2,
       iconStyle: "bg-teal-50 text-teal-600",
     },
     {
       title: "Website Status",
-      value: "Draft",
-      description: "Not published yet",
+      value: !overview && !overviewError
+        ? "Loading"
+        : isPublished
+          ? "Published"
+          : "Draft",
+      description: isPublished
+        ? `${payment?.plan || "Website"} plan is active`
+        : "Complete payment to publish",
       icon: Globe,
       iconStyle: "bg-orange-50 text-orange-600",
     },
@@ -76,8 +105,8 @@ function Dashboard() {
       description:
         "Add your company logo, founder photo and business gallery images.",
       icon: Image,
-      status: "Business details",
-      to: ROUTES.BUSINESS_DETAILS,
+      status: "Add these in your business details",
+      to: null,
     },
     {
       number: "03",
@@ -85,8 +114,8 @@ function Dashboard() {
       description:
         "Showcase your services, completed projects and business achievements.",
       icon: BriefcaseBusiness,
-      status: "Business details",
-      to: ROUTES.BUSINESS_DETAILS,
+      status: "Add these in your business details",
+      to: null,
     },
     {
       number: "04",
@@ -94,29 +123,41 @@ function Dashboard() {
       description:
         "Compare four available pricing tiers and select a suitable website design.",
       icon: Sparkles,
-      status: "Next step",
+      status: isPublished ? "Complete" : "Next step",
       to: null,
     },
   ];
 
-  // Temporary activity information.
-  // Actual activities will come from the backend later.
-  const recentActivities = [
-    {
-      title: "Account created",
-      description: "Your BuildSpace account is ready.",
-      time: "Account registration",
-      icon: CheckCircle2,
-      iconStyle: "bg-teal-50 text-teal-600",
-    },
-    {
-      title: "Business profile pending",
-      description: "Add your business details to continue.",
-      time: "Next step",
-      icon: Clock3,
-      iconStyle: "bg-orange-50 text-orange-600",
-    },
-  ];
+  const recentActivities = isPublished
+    ? [
+        {
+          title: "Website published",
+          description: `${payment?.plan || "Website"} plan payment confirmed.`,
+          time: payment?.paid_at
+            ? new Date(payment.paid_at).toLocaleString()
+            : "Payment complete",
+          icon: CheckCircle2,
+          iconStyle: "bg-teal-50 text-teal-600",
+        },
+      ]
+    : [
+        {
+          title: "Account created",
+          description: "Your BuildSpace account is ready.",
+          time: "Account registration",
+          icon: CheckCircle2,
+          iconStyle: "bg-teal-50 text-teal-600",
+        },
+        {
+          title: business ? "Business profile saved" : "Business profile pending",
+          description: business
+            ? "Choose a website plan to publish your website."
+            : "Add your business details to continue.",
+          time: business ? "Choose a plan" : "Next step",
+          icon: Clock3,
+          iconStyle: "bg-orange-50 text-orange-600",
+        },
+      ];
 
   return (
     <DashboardLayout>
@@ -125,6 +166,15 @@ function Dashboard() {
         title="Dashboard Overview"
         description="Manage your business information and build your professional website from one place."
       />
+
+      {overviewError && (
+        <p
+          role="alert"
+          className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
+          Website and payment status could not be loaded. Refresh the page to try again.
+        </p>
+      )}
 
       {/* Welcome banner */}
       <section className="relative mb-7 overflow-hidden rounded-2xl bg-[#14243A] p-6 text-white shadow-sm sm:p-8">
@@ -139,9 +189,9 @@ function Dashboard() {
           </h2>
 
           <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
-            Let's build a professional online presence for your
-            business. Complete your business profile, select a
-            website plan and bring your brand to life.
+            {isPublished
+              ? `Your ${payment?.plan || ""} website is live. Manage your business details or open the published site below.`
+              : "Complete your business profile, select a website plan and bring your brand to life."}
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
@@ -149,16 +199,6 @@ function Dashboard() {
               <Button className="!bg-teal-500 hover:!bg-teal-600">
                 Add Business Details
                 <ArrowRight size={17} />
-              </Button>
-            </Link>
-
-            <Link to={ROUTES.EDIT_BUSINESS}>
-              <Button
-                variant="outline"
-                className="!border-white/30 !text-white hover:!bg-white/10"
-              >
-                <FileEdit size={16} />
-                <span className="ml-2">Edit Details</span>
               </Button>
             </Link>
           </div>
@@ -235,8 +275,14 @@ function Dashboard() {
               </p>
             </div>
 
-            <span className="rounded-full bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-600">
-              Getting Started
+            <span
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                isPublished
+                  ? "bg-teal-50 text-teal-700"
+                  : "bg-orange-50 text-orange-600"
+              }`}
+            >
+              {isPublished ? "Website Published" : "Getting Started"}
             </span>
           </div>
 
@@ -278,8 +324,7 @@ function Dashboard() {
                           <ArrowRight size={13} />
                         </Link>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600">
-                          <Clock3 size={13} />
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
                           {step.status}
                         </span>
                       )}
@@ -290,13 +335,6 @@ function Dashboard() {
             })}
           </div>
 
-          <Link
-            to={ROUTES.BUSINESS_DETAILS}
-            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-teal-700 hover:text-teal-800"
-          >
-            Start building your website
-            <ArrowRight size={16} />
-          </Link>
         </section>
 
         {/* Right column */}
@@ -309,27 +347,6 @@ function Dashboard() {
             </h3>
 
             <div className="space-y-3">
-              <Link
-                to={ROUTES.BUSINESS_DETAILS}
-                className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-teal-300 hover:bg-teal-50/50"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-                  <Plus size={19} />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[#14243A]">
-                    Add Business Details
-                  </p>
-
-                  <p className="text-xs text-slate-500">
-                    Create your business profile
-                  </p>
-                </div>
-
-                <ArrowRight size={16} className="text-slate-400" />
-              </Link>
-
               <Link
                 to={ROUTES.EDIT_BUSINESS}
                 className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-teal-300 hover:bg-teal-50/50"
@@ -364,16 +381,30 @@ function Dashboard() {
             </div>
 
             <p className="text-xs leading-5 text-slate-600">
-              Four pricing tiers will be available, starting
-              from ₹999 and going up to ₹3,999. You can compare
-              the plans and select a suitable website theme
-              after completing your business details.
+              {isPublished
+                ? `${payment?.plan} plan is active. Payment confirmed for ₹${Number(payment?.amount || 0).toLocaleString("en-IN")}.`
+                : "Compare the four website plans, starting at ₹999, and choose a theme after completing your business details."}
             </p>
 
-            <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-teal-700">
-              <Clock3 size={14} />
-              Plan selection is the next step
-            </div>
+            {isPublished && website?.url ? (
+              <a
+                href={website.url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-teal-700 hover:text-teal-800"
+              >
+                View published website
+                <ExternalLink size={14} />
+              </a>
+            ) : !isPublished ? (
+              <Link
+                to="/dashboard/website-plans"
+                className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-teal-700 hover:text-teal-800"
+              >
+                Explore plans
+                <ExternalLink size={14} />
+              </Link>
+            ) : null}
           </section>
 
           {/* Recent activity */}
@@ -427,20 +458,32 @@ function Dashboard() {
             </div>
 
             <p className="mb-4 text-xs leading-5 text-slate-500">
-              Your website preview will become available after
-              you complete your business profile, select a theme
-              and publish your website.
+              {isPublished
+                ? "Your website is live and available to visitors."
+                : "Your website preview will become available after you complete payment and publish your website."}
             </p>
 
-            <div className="flex items-center gap-2 text-xs font-medium text-orange-600">
-              <Clock3 size={15} />
-              Not published yet
+            <div
+              className={`flex items-center gap-2 text-xs font-medium ${
+                isPublished ? "text-teal-700" : "text-orange-600"
+              }`}
+            >
+              {isPublished ? <CheckCircle2 size={15} /> : <Clock3 size={15} />}
+              {isPublished ? "Published" : "Not published yet"}
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-xs text-slate-400">
-              <ExternalLink size={14} />
-              Website link will appear here
-            </div>
+            {isPublished ? (
+              <div className="mt-4 text-xs text-slate-400">
+                {website?.url
+                  ? "Your live website link is available in Website Plans."
+                  : "Your website is live."}
+              </div>
+            ) : (
+              <div className="mt-4 flex items-center gap-2 text-xs text-slate-400">
+                <ExternalLink size={14} />
+                Website link will appear here
+              </div>
+            )}
           </section>
         </div>
       </div>

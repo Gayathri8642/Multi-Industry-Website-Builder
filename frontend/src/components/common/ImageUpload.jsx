@@ -12,6 +12,7 @@ import {
   createImagePreview,
   getImageError,
   revokeImagePreview,
+  resolveImageUrl,
 } from "../../utils/imageHelpers";
 
 
@@ -36,7 +37,7 @@ const ImageUpload = ({
 
   const preview =
     localPreview ||
-    (typeof value === "string" ? value : "");
+    resolveImageUrl(value);
 
 
   /* ============================================
