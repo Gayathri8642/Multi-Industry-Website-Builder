@@ -1,17 +1,10 @@
 
 {
-  "rewrites": [
+  "version": 2,
+  "routes": [
     {
-      "source": "/dashboard",
-      "destination": "/"
-    },
-    {
-      "source": "/dashboard/:path*",
-      "destination": "/"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "src": "/(.*)",
+      "dest": "/index.html"
     }
   ]
 }
