@@ -23,9 +23,25 @@ app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 app.config["UPLOAD_FOLDER"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
+
 # CORS configuration
-frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
-CORS(app, supports_credentials=True, origins=[frontend_url])
+frontend_url = os.getenv(
+    "FRONTEND_URL",
+    "https://multi-industry-website-builder-2gpm.vercel.app"
+)
+
+allowed_origins = [
+    frontend_url,
+    "https://multi-industry-website-builder-2gpm.vercel.app",
+    "http://localhost:5173",
+    r"https://multi-industry-website-builder-.*\.vercel\.app"
+]
+
+CORS(
+    app,
+    supports_credentials=True,
+    origins=allowed_origins
+)
 
 # Register API routes
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
