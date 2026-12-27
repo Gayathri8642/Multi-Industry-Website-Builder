@@ -24,24 +24,22 @@ app.config["UPLOAD_FOLDER"] = os.path.join(os.path.dirname(os.path.abspath(__fil
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 
+
 # CORS configuration
-frontend_url = os.getenv(
-    "FRONTEND_URL",
-    "https://multi-industry-website-builder-2gpm.vercel.app"
-)
+import re
 
 allowed_origins = [
-    frontend_url,
     "https://multi-industry-website-builder-2gpm.vercel.app",
     "http://localhost:5173",
-    r"https://multi-industry-website-builder-.*\.vercel\.app"
+    re.compile(r"https://multi-industry-website-builder-.*\.vercel\.app")
 ]
 
 CORS(
     app,
-    supports_credentials=True,
-    origins=allowed_origins
+    resources={r"/api/*": {"origins": allowed_origins}},
+    supports_credentials=True
 )
+
 
 # Register API routes
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
