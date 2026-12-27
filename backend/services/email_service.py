@@ -1,24 +1,49 @@
 
 import os
-import smtplib
-from email.message import EmailMessage
+import json
+import urllib.request
+import urllib.error
 
 
 def send_mail(to, body, subject):
-    sender_email = os.getenv("SMTP_EMAIL")
-    app_password = os.getenv("SMTP_APP_PASSWORD")
+    api_key = os.getenv("RESEND_API_KEY")
+    sender_email = os.getenv(
+        "RESEND_FROM_EMAIL",
+        "onboarding@resend.dev"
+    )
 
-    if not sender_email or not app_password:
-        raise ValueError("Email configuration is missing.")
+    if not api_key:
+        raise ValueError("Resend API key is missing.")
 
-    msg = EmailMessage()
-    msg["From"] = sender_email
-    msg["To"] = to
-    msg["Subject"] = subject
-    msg.set_content(body)
+    payload = {
+        "from": sender_email,
+        "to": [to],
+        "subject": subject,
+        "text": body
+    }
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(sender_email, app_password)
-        server.send_message(msg)
+    data = json.dumps(payload).encode("utf-8")
 
-    print("Mail sent successfully")
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=data,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            result = response.read().decode("utf-8")
+            print("Resend email sent successfully:", result)
+
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode("utf-8")
+        print("Resend email error:", error_body)
+        raise
+
+    except Exception as e:
+        print("Email sending failed:", str(e))
+        raise
