@@ -5,8 +5,15 @@ import axios from "axios";
    API BASE CONFIGURATION
 ============================================ */
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://multi-industry-website-builder-91k6.onrender.com";
+const configuredAPIURL =
+  import.meta.env.VITE_API_URL ||
+  "https://multi-industry-website-builder-91k6.onrender.com";
+
+const cleanAPIURL = configuredAPIURL.replace(/\/+$/, "");
+
+const API_BASE_URL = cleanAPIURL.endsWith("/api")
+  ? cleanAPIURL
+  : `${cleanAPIURL}/api`;
 
 /* ============================================
    CREATE AXIOS INSTANCE
