@@ -2,6 +2,14 @@
 {
   "rewrites": [
     {
+      "source": "/dashboard",
+      "destination": "/"
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "/"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
