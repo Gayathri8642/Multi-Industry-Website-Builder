@@ -27,10 +27,12 @@ def send_mail(to, body, subject):
     req = urllib.request.Request(
         "https://api.resend.com/emails",
         data=data,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        },
+       headers={
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    "User-Agent": "MultiIndustryWebsiteBuilder/1.0"
+},
         method="POST"
     )
 
