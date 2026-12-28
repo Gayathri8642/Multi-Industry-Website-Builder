@@ -34,6 +34,3 @@ website_builder
 ## Status
 Database schema and sample data created.
 Python-MySQL connection tested successfully.
-
-## Backend Integration
-Pending integration with the backend API.
