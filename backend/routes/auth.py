@@ -19,8 +19,11 @@ auth_bp = Blueprint("auth", __name__)
 def login_required(route_function):
     @wraps(route_function)
     def decorated_function(*args, **kwargs):
+
         if "user_id" not in session:
-            return jsonify({"message": "Please log in first"}), 401
+            return jsonify({
+                "message": "Please log in first"
+            }), 401
 
         return route_function(*args, **kwargs)
 
@@ -36,7 +39,9 @@ def generate_otp():
 
 
 def hash_otp(otp):
-    return hashlib.sha256(otp.encode("utf-8")).hexdigest()
+    return hashlib.sha256(
+        otp.encode("utf-8")
+    ).hexdigest()
 
 
 # ============================================
@@ -53,13 +58,19 @@ def request_registration_otp():
     password = data.get("password", "")
 
     if not name or not email or not password:
-        return jsonify({"message": "All fields are required"}), 400
+        return jsonify({
+            "message": "All fields are required"
+        }), 400
 
     if "@" not in email or "." not in email.split("@")[-1]:
-        return jsonify({"message": "Enter a valid email address"}), 400
+        return jsonify({
+            "message": "Enter a valid email address"
+        }), 400
 
     if len(password) < 8:
-        return jsonify({"message": "Password must contain at least 8 characters"}), 400
+        return jsonify({
+            "message": "Password must contain at least 8 characters"
+        }), 400
 
     connection = None
     cursor = None
@@ -74,7 +85,9 @@ def request_registration_otp():
         )
 
         if cursor.fetchone():
-            return jsonify({"message": "Email already registered"}), 409
+            return jsonify({
+                "message": "Email already registered"
+            }), 409
 
         otp = generate_otp()
 
@@ -84,6 +97,7 @@ def request_registration_otp():
         ).decode("utf-8")
 
         otp_hash = hash_otp(otp)
+
         expires_at = datetime.utcnow() + timedelta(minutes=5)
 
         cursor.execute(
@@ -91,6 +105,7 @@ def request_registration_otp():
             INSERT INTO registration_otps
             (name, email, password_hash, otp_hash, expires_at, attempts)
             VALUES (%s, %s, %s, %s, %s, 0)
+
             ON DUPLICATE KEY UPDATE
                 name = VALUES(name),
                 password_hash = VALUES(password_hash),
@@ -123,13 +138,17 @@ Multi-Industry Website Builder Team
             )
 
         except Exception:
+
             cursor.execute(
                 "DELETE FROM registration_otps WHERE email = %s",
                 (email,)
             )
+
             connection.commit()
 
-            current_app.logger.exception("OTP email sending failed")
+            current_app.logger.exception(
+                "OTP email sending failed"
+            )
 
             return jsonify({
                 "message": "Unable to send OTP. Please check email configuration and try again."
@@ -140,16 +159,20 @@ Multi-Industry Website Builder Team
         }), 200
 
     except Exception:
+
         if connection:
             connection.rollback()
 
-        current_app.logger.exception("OTP request failed")
+        current_app.logger.exception(
+            "OTP request failed"
+        )
 
         return jsonify({
             "message": "Unable to request OTP. Please try again."
         }), 500
 
     finally:
+
         if cursor:
             cursor.close()
 
@@ -198,10 +221,12 @@ def verify_registration_otp():
             }), 404
 
         if registration["expires_at"] <= datetime.utcnow():
+
             cursor.execute(
                 "DELETE FROM registration_otps WHERE email = %s",
                 (email,)
             )
+
             connection.commit()
 
             return jsonify({
@@ -209,10 +234,12 @@ def verify_registration_otp():
             }), 400
 
         if registration["attempts"] >= 5:
+
             cursor.execute(
                 "DELETE FROM registration_otps WHERE email = %s",
                 (email,)
             )
+
             connection.commit()
 
             return jsonify({
@@ -260,16 +287,20 @@ def verify_registration_otp():
         }), 201
 
     except Exception:
+
         if connection:
             connection.rollback()
 
-        current_app.logger.exception("OTP verification failed")
+        current_app.logger.exception(
+            "OTP verification failed"
+        )
 
         return jsonify({
             "message": "Verification failed. Please try again."
         }), 500
 
     finally:
+
         if cursor:
             cursor.close()
 
@@ -318,6 +349,7 @@ def resend_registration_otp():
 
         otp = generate_otp()
         otp_hash = hash_otp(otp)
+
         expires_at = datetime.utcnow() + timedelta(minutes=5)
 
         cursor.execute(
@@ -353,7 +385,10 @@ Multi-Industry Website Builder Team
             )
 
         except Exception:
-            current_app.logger.exception("Resend OTP email failed")
+
+            current_app.logger.exception(
+                "Resend OTP email failed"
+            )
 
             return jsonify({
                 "message": "Unable to resend OTP. Please try again."
@@ -364,16 +399,20 @@ Multi-Industry Website Builder Team
         }), 200
 
     except Exception:
+
         if connection:
             connection.rollback()
 
-        current_app.logger.exception("Resend OTP failed")
+        current_app.logger.exception(
+            "Resend OTP failed"
+        )
 
         return jsonify({
             "message": "Unable to resend OTP. Please try again."
         }), 500
 
     finally:
+
         if cursor:
             cursor.close()
 
@@ -390,8 +429,8 @@ def login():
 
     data = request.get_json(silent=True) or {}
 
-    email = data.get("email")
-    password = data.get("password")
+    email = data.get("email", "")
+    password = data.get("password", "")
 
     if not email or not password:
         return jsonify({
@@ -433,7 +472,21 @@ def login():
                 "message": "Invalid email or password"
             }), 401
 
-        session["user_id"] = user["id"]
+        # Clear previous session
+        session.clear()
+
+        # Store authenticated user
+        session["user_id"] = int(user["id"])
+
+        # Set persistent session
+        session.permanent = True
+
+        # Ensure session is marked modified
+        session.modified = True
+
+        current_app.logger.info(
+            "Login successful. Session modified."
+        )
 
         return jsonify({
             "message": "Login successful",
@@ -445,16 +498,20 @@ def login():
         }), 200
 
     except Exception:
+
         if connection:
             connection.rollback()
 
-        current_app.logger.exception("Login failed")
+        current_app.logger.exception(
+            "Login failed"
+        )
 
         return jsonify({
             "message": "Login failed. Please try again."
         }), 500
 
     finally:
+
         if cursor:
             cursor.close()
 
@@ -498,13 +555,18 @@ def get_current_user():
         cursor = connection.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT id, name, email FROM users WHERE id = %s",
+            """
+            SELECT id, name, email
+            FROM users
+            WHERE id = %s
+            """,
             (user_id,)
         )
 
         user = cursor.fetchone()
 
         if not user:
+
             session.clear()
 
             return jsonify({
@@ -516,13 +578,17 @@ def get_current_user():
         }), 200
 
     except Exception:
-        current_app.logger.exception("Current user lookup failed")
+
+        current_app.logger.exception(
+            "Current user lookup failed"
+        )
 
         return jsonify({
             "message": "Unable to retrieve user details"
         }), 500
 
     finally:
+
         if cursor:
             cursor.close()
 
