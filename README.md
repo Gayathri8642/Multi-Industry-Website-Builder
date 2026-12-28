@@ -302,9 +302,6 @@ Some improvements that can be considered in future versions include:
 - Introducing advanced analytics for business owners.
 - Improving website performance and loading speed.
 - Adding more payment options.
-
-## Demo Video
-
 A demonstration video of the application will be added here.
 
 ## GitHub Repository
