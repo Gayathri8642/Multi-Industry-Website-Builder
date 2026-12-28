@@ -17,7 +17,14 @@ from routes.themes import themes_bp
 app = Flask(__name__)
 
 # Secret key
+
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+
+# Cross-origin session cookie configuration
+app.config["SESSION_COOKIE_SECURE"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "None"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_PATH"] = "/"
 
 # Image upload folder
 app.config["UPLOAD_FOLDER"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
