@@ -1,14 +1,13 @@
-
 import {
   createContext,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
 import { authAPI } from "../services/api";
 
-// Authentication context
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext(null);
 
@@ -22,22 +21,40 @@ const previewUser = {
   email: "demo@example.com",
 };
 
+const extractUser = (payload) =>
+  payload?.user ?? payload?.data?.user ?? payload?.data ?? null;
+
+const extractToken = (payload) =>
+  payload?.token ??
+  payload?.accessToken ??
+  payload?.data?.token ??
+  payload?.data?.accessToken ??
+  null;
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Check current user session
+  const authEpochRef = useRef(0);
+
+  const applyTokenIfPresent = (payload) => {
+    const token = extractToken(payload);
+    if (token && typeof authAPI.setAuthToken === "function") {
+      authAPI.setAuthToken(token);
+    }
+  };
+
   const checkAuth = useCallback(async () => {
+    const epoch = ++authEpochRef.current;
+    setLoading(true);
+
     try {
       const response = await authAPI.getCurrentUser();
+      if (epoch !== authEpochRef.current) return false;
 
-      const currentUser =
-        response.data?.user ??
-        response.data?.data?.user ??
-        response.data?.data;
-
+      const currentUser = extractUser(response?.data);
       if (
         !currentUser ||
         typeof currentUser !== "object" ||
@@ -49,88 +66,90 @@ export const AuthProvider = ({ children }) => {
       setUser(currentUser);
       setIsAuthenticated(true);
       setError(null);
-
       return true;
     } catch (err) {
+      if (epoch !== authEpochRef.current) return false;
+
       if (PREVIEW_MODE) {
         setUser(previewUser);
         setIsAuthenticated(true);
         setError(null);
-
         return true;
       }
 
+      const status = err?.response?.status;
       setUser(null);
       setIsAuthenticated(false);
-
       setError(
-        err?.response?.status === 401
+        status === 401
           ? null
           : err?.response?.data?.message ||
             err?.message ||
             "Unable to verify authentication."
       );
-
       return false;
     } finally {
-      setLoading(false);
+      if (epoch === authEpochRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
-  // Check session when application starts
   useEffect(() => {
-    const timer = setTimeout(() => {
-      checkAuth();
-    }, 0);
-
-    return () => clearTimeout(timer);
+    checkAuth();
+    return () => {
+      authEpochRef.current += 1;
+    };
   }, [checkAuth]);
 
-  // Register client
   const register = async (userData) => {
-    try {
-      setLoading(true);
-      setError(null);
+    const epoch = ++authEpochRef.current;
+    setLoading(true);
+    setError(null);
 
+    try {
       const response = await authAPI.register(userData);
+      if (epoch !== authEpochRef.current) {
+        return { success: false, message: "Request cancelled." };
+      }
+
+      applyTokenIfPresent(response?.data);
 
       return {
         success: true,
         data: response.data,
-        message:
-          response.data?.message ||
-          "Registration successful.",
+        message: response.data?.message || "Registration successful.",
       };
     } catch (err) {
       const message =
         err?.response?.data?.message ||
         err?.message ||
         "Registration failed. Please try again.";
-
-      setError(message);
-
-      return {
-        success: false,
-        message,
-      };
+      if (epoch === authEpochRef.current) {
+        setError(message);
+      }
+      return { success: false, message };
     } finally {
-      setLoading(false);
+      if (epoch === authEpochRef.current) {
+        setLoading(false);
+      }
     }
   };
 
-  // Login client
   const login = async (credentials) => {
+    const epoch = ++authEpochRef.current;
+    setLoading(true);
+    setError(null);
+
     try {
-      setLoading(true);
-      setError(null);
-
       const response = await authAPI.login(credentials);
+      if (epoch !== authEpochRef.current) {
+        return { success: false, message: "Request cancelled." };
+      }
 
-      const loggedInUser =
-        response.data?.user ??
-        response.data?.data?.user ??
-        response.data?.data;
+      applyTokenIfPresent(response?.data);
 
+      const loggedInUser = extractUser(response?.data);
       if (
         !loggedInUser ||
         typeof loggedInUser !== "object" ||
@@ -147,50 +166,45 @@ export const AuthProvider = ({ children }) => {
       return {
         success: true,
         user: loggedInUser,
-        message:
-          response.data?.message ||
-          "Login successful.",
+        message: response.data?.message || "Login successful.",
       };
     } catch (err) {
       const message =
         err?.response?.data?.message ||
         err?.message ||
         "Login failed. Please check your credentials.";
-
-      setError(message);
-      setUser(null);
-      setIsAuthenticated(false);
-
-      return {
-        success: false,
-        message,
-      };
+      if (epoch === authEpochRef.current) {
+        setError(message);
+        setUser(null);
+        setIsAuthenticated(false);
+      }
+      return { success: false, message };
     } finally {
-      setLoading(false);
+      if (epoch === authEpochRef.current) {
+        setLoading(false);
+      }
     }
   };
 
-  // Logout client
   const logout = async () => {
-    if (PREVIEW_MODE) {
-      setUser(null);
-      setIsAuthenticated(false);
-      setError(null);
-      return;
+    authEpochRef.current += 1;
+
+    if (!PREVIEW_MODE) {
+      try {
+        await authAPI.logout();
+      } catch (err) {
+        console.error("Logout request failed:", err?.message);
+      }
     }
 
-    try {
-      await authAPI.logout();
-    } catch (err) {
-      console.error(
-        "Logout request failed:",
-        err?.message
-      );
-    } finally {
-      setUser(null);
-      setIsAuthenticated(false);
-      setError(null);
+    if (typeof authAPI.clearAuthToken === "function") {
+      authAPI.clearAuthToken();
     }
+
+    setUser(null);
+    setIsAuthenticated(false);
+    setError(null);
+    setLoading(false);
   };
 
   const contextValue = {
